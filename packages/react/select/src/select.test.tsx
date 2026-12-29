@@ -3630,6 +3630,43 @@ describe('given a closed Select and a press on its trigger', () => {
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
   });
 
+  it('ignores only the click that follows a prevented virtual press', () => {
+    const onOpenChange = vi.fn();
+    render(
+      <Select.Root onOpenChange={onOpenChange}>
+        <Select.Trigger onPointerDown={(event) => event.preventDefault()}>Choice</Select.Trigger>
+      </Select.Root>,
+    );
+    const trigger = screen.getByRole('combobox');
+    const press = { button: 0, pointerId: 1, pointerType: 'mouse', width: 0, height: 0 };
+
+    fireEvent.pointerDown(trigger, press);
+    fireEvent.pointerUp(trigger, press);
+    fireEvent.click(trigger, { detail: 1 });
+    expect(onOpenChange).not.toHaveBeenCalled();
+
+    fireEvent.click(trigger, { detail: 0 });
+    expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(true);
+  });
+
+  it('allows a later click when a prevented virtual press ends without a click', async () => {
+    const onOpenChange = vi.fn();
+    render(
+      <Select.Root onOpenChange={onOpenChange}>
+        <Select.Trigger onPointerDown={(event) => event.preventDefault()}>Choice</Select.Trigger>
+      </Select.Root>,
+    );
+    const trigger = screen.getByRole('combobox');
+    const press = { button: 0, pointerId: 1, pointerType: 'mouse', width: 0, height: 0 };
+
+    fireEvent.pointerDown(trigger, press);
+    fireEvent.pointerUp(trigger, press);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    fireEvent.click(trigger, { detail: 0 });
+    expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(true);
+  });
+
   it('opens on a click with no pointer press after a press that was not followed by a click', async () => {
     render(<SelectTest />);
     const trigger = screen.getByRole('combobox');

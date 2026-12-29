@@ -121,7 +121,8 @@ export function useMenuTrigger(options: UseMenuTriggerOptions): MenuTriggerHandl
       return;
     }
 
-    if (isVirtualPointerEvent(event.nativeEvent)) {
+    // Prevented virtual presses need the same cleanup as other ignored presses.
+    if (!event.defaultPrevented && isVirtualPointerEvent(event.nativeEvent)) {
       pressRef.current = 'virtual';
       return;
     }
